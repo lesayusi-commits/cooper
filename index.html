@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#2a1d12">
+<title>Cooper</title>
+<meta name="description" content="和臘腸狗 Cooper 一起生活的電子寵物：摸摸他、餵他吃飯、陪他睡覺。">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Cooper">
+<meta property="og:title" content="Cooper">
+<meta property="og:description" content="和臘腸狗 Cooper 一起生活的電子寵物">
+<meta property="og:image" content="icon-512.png">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#2a1d12;--ink:#fff8ec;--acc:#ff7a59}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Baloo 2","PingFang TC","Noto Sans TC",system-ui,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+#app{height:100%;max-width:620px;margin:0 auto;display:flex;flex-direction:column;gap:10px;padding:calc(env(safe-area-inset-top,0px) + 12px) max(14px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 12px) max(14px,env(safe-area-inset-left,0px))}
+.row{display:flex;align-items:flex-end;justify-content:space-between;gap:12px}
+h1{margin:0;font-size:40px;line-height:1.05;font-weight:800}
+#mood{margin:0;font-size:14px;text-align:right;flex:1}
+#sub{margin:0 0 6px;font-size:13px;opacity:.8}
+#bars{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 16px}
+.bar{display:grid;grid-template-columns:2.6em minmax(0,1fr) 2em;align-items:center;gap:8px;font-size:14px}
+.trk{height:8px;border-radius:5px;background:rgba(255,255,255,.2);overflow:hidden}
+.trk i{display:block;height:100%;border-radius:5px;transition:width .6s}
+.bar b{font-weight:600;text-align:right;font-variant-numeric:tabular-nums}
+#box{flex:1;min-height:0;display:flex;align-items:center;justify-content:center}
+#frame{position:relative;width:100%;max-height:100%;aspect-ratio:3/4;border-radius:22px;overflow:hidden;background:#3a2a1c url(room.jpg) center/cover;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+@supports not (aspect-ratio:3/4){#frame{height:100%}}
+#frame video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .28s}
+#frame video.on{opacity:1}
+#fx{position:absolute;inset:0;touch-action:manipulation;cursor:pointer}
+nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+nav button{min-height:60px;border:0;border-radius:16px;background:var(--ink);color:#3b2614;font:inherit;font-size:14px;font-weight:600;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer}
+nav button:disabled{opacity:.55}
+nav svg{width:24px;height:24px}
+button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button:active{transform:scale(.96)}
+#toast{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);background:rgba(30,18,8,.85);padding:6px 14px;border-radius:12px;font-size:14px;width:max-content;max-width:90%;text-align:center;opacity:0;transition:opacity .3s;pointer-events:none}
+#toast.on{opacity:1}
+#tag{position:absolute;right:10px;top:10px;font-size:12px;background:rgba(30,18,8,.6);padding:2px 8px;border-radius:8px;pointer-events:none}
+.heart{position:absolute;width:30px;height:30px;margin:-15px 0 0 -15px;pointer-events:none;animation:up 1.3s ease-out forwards}
+@keyframes up{to{transform:translateY(-90px) scale(1.3);opacity:0}}
+#say{position:absolute;left:50%;top:16%;transform:translateX(-50%);background:var(--ink);color:#3b2614;font-weight:600;padding:6px 14px;border-radius:14px;opacity:0;transition:opacity .25s;pointer-events:none;white-space:nowrap}
+#say.on{opacity:1}
+#say::after{content:"";position:absolute;left:50%;bottom:-8px;margin-left:-7px;border:7px solid transparent;border-top-color:var(--ink);border-bottom:0}
+#a2hs{display:flex;align-items:center;gap:10px;background:rgba(255,248,236,.12);border-radius:14px;padding:8px 8px 8px 12px;font-size:13px;line-height:1.35}
+#a2hs[hidden]{display:none}
+#a2hs p{margin:0;flex:1}
+#a2hs button{flex:none;min-height:44px;min-width:44px;border:0;border-radius:12px;background:transparent;color:var(--ink);font:inherit;font-size:20px;cursor:pointer}
+@media (max-height:680px){h1{font-size:32px}nav button{min-height:52px}}
+@media (prefers-reduced-motion:reduce){.heart{animation:none;opacity:0}#frame video{transition:none}}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="row"><h1>Cooper</h1><p id="mood">汪！</p></div>
+    <p id="sub">測試版 · 摸摸他、餵他、陪他睡</p>
+    <div id="bars"></div>
+  </header>
+  <div id="a2hs" hidden><p>在 Safari 按下方的「分享」，選「加入主畫面」，Cooper 就會像 App 一樣住在你的桌面。</p><button id="a2hsX" type="button" aria-label="關閉提示">×</button></div>
+  <div id="box"><div id="frame">
+    <div id="vids"></div>
+    <div id="fx" aria-label="點 Cooper 摸摸他"></div>
+    <div id="say"></div>
+    <span id="tag">畫面為 AI 生成</span>
+    <div id="toast"></div>
+  </div></div>
+  <nav>
+    <button id="bFeed" type="button"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 12h18a9 6.5 0 0 1-18 0z"/><circle cx="9" cy="9" r="2"/><circle cx="13.5" cy="8" r="2"/><circle cx="17" cy="10" r="1.6"/></svg>餵食</button>
+    <button id="bBall" type="button"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="currentColor"/><path d="M5 10 Q12 15 19 10" stroke="#fff8ec" stroke-width="2.2" fill="none"/></svg>玩球</button>
+    <button id="bBath" type="button"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3c4 5 6.5 8 6.5 11.5a6.5 6.5 0 0 1-13 0C5.5 11 8 8 12 3z"/></svg>洗澡</button>
+    <button id="bSleep" type="button"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z"/></svg><span id="sleepL">睡覺</span></button>
+  </nav>
+</div>
+<script>
+{
+const $=s=>document.querySelector(s),KEY='cooper-real-v1',clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),pick=a=>a[Math.floor(Math.random()*a.length)];
+const STATS=[['food','飽足','#ffb347'],['fun','開心','#ff8fa3'],['clean','乾淨','#6fd3f2'],['energy','精力','#ffe066']];
+// Each clip starts and ends on a shared key frame (sit or sleep), so they chain without a jump.
+const CLIPS={
+  idle:{src:'idle.mp4',loop:1},
+  eat:{src:'eat.mp4',next:'idle'},
+  lie:{src:'lie.mp4',next:'sleep'},
+  sleep:{src:'sleep.mp4',loop:1},
+  wake:{src:'wake.mp4',next:'idle'}
+};
+let S;try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+if(!S||!S.s)S={s:{food:70,fun:66,clean:80,energy:78},t:Date.now()};
+S.sleeping=!!S.sleeping;
+$('#bars').innerHTML=STATS.map(([k,n,c])=>`<div class="bar" id="st-${k}"><span>${n}</span><div class="trk"><i style="background:${c}"></i></div><b></b></div>`).join('');
+function decay(){const now=Date.now(),h=Math.min(96,Math.max(0,(now-S.t)/36e5));S.t=now;const s=S.s;s.food-=6*h;s.fun-=5*h;s.clean-=2*h;s.energy+=S.sleeping?20*h:-4*h;for(const k in s)s[k]=clamp(s[k],0,100)}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function mood(){const s=S.s;if(S.sleeping)return'正在呼呼大睡…';if(s.food<25)return'肚子餓扁了';if(s.energy<20)return'好睏喔';if(s.fun<25)return'陪我玩嘛';if(s.clean<25)return'該洗澡了';const a=(s.food+s.fun+s.clean+s.energy)/4;return a>75?'心情超好':a>50?'今天還不錯':'有點沒精神'}
+function ui(){for(const [k] of STATS){const el=$('#st-'+k),v=Math.round(S.s[k]);el.querySelector('i').style.width=v+'%';el.querySelector('b').textContent=v}$('#mood').textContent=mood();$('#sleepL').textContent=S.sleeping?'叫醒':'睡覺'}
+function bump(e){for(const k in e)S.s[k]=clamp(S.s[k]+e[k],0,100);save();ui()}
+let tt,st;
+function toast(t){const el=$('#toast');el.textContent=t;el.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>el.classList.remove('on'),2600)}
+function say(t,ms=2000){const el=$('#say');el.textContent=t;el.classList.add('on');clearTimeout(st);st=setTimeout(()=>el.classList.remove('on'),ms)}
+
+// ---------- video clips ----------
+const V={};let cur=null,onEnd=null;
+for(const k in CLIPS){const v=document.createElement('video');v.src=CLIPS[k].src;v.muted=true;v.defaultMuted=true;v.playsInline=true;v.setAttribute('playsinline','');v.setAttribute('webkit-playsinline','');v.preload='auto';v.loop=!!CLIPS[k].loop;v.addEventListener('ended',()=>clipEnded(k));$('#vids').appendChild(v);V[k]=v}
+function play(k,cb){
+  const prevKey=cur,v=V[k],prev=cur&&V[cur];cur=k;onEnd=cb||null;
+  try{v.currentTime=0}catch(e){}
+  const swap=()=>{v.classList.add('on');if(prev&&prev!==v){prev.classList.remove('on');setTimeout(()=>{if(cur!==prevKey)prev.pause()},300)}};
+  const p=v.play();
+  if(p&&p.then)p.then(swap).catch(()=>{swap()});else swap();
+  busy(!CLIPS[k].loop);
+}
+function clipEnded(k){if(k!==cur)return;const cb=onEnd;onEnd=null;const n=CLIPS[k].next;if(n)play(n);cb&&cb()}
+function busy(b){for(const id of ['bFeed','bBall','bBath','bSleep'])$('#'+id).disabled=b}
+const isBusy=()=>cur&&!CLIPS[cur].loop;
+
+// ---------- actions ----------
+const NOTE='（實驗版：這個動作的影片還沒生成）';
+const HEART='<svg viewBox="0 0 24 24"><path d="M12 21C4 15 2 11 2 8a5 5 0 0 1 10-1 5 5 0 0 1 10 1c0 3-2 7-10 13z" fill="#ff6b8b"/></svg>';
+let lastPet=0;
+$('#fx').addEventListener('pointerdown',e=>{
+  if(V[cur]&&V[cur].paused)V[cur].play().catch(()=>{});
+  if(S.sleeping)return say('呼嚕…zzz');
+  if(isBusy())return;
+  const r=$('#frame').getBoundingClientRect();
+  for(let i=0;i<3;i++){const h=document.createElement('div');h.className='heart';h.innerHTML=HEART;h.style.left=(e.clientX-r.left+(i-1)*22)+'px';h.style.top=(e.clientY-r.top-i*8)+'px';h.style.animationDelay=i*.12+'s';$('#frame').appendChild(h);setTimeout(()=>h.remove(),1700)}
+  say(pick(['好舒服','再摸摸','汪♪','最喜歡你了']));
+  if(Date.now()-lastPet>1200){lastPet=Date.now();bump({fun:3})}
+});
+$('#bFeed').onclick=()=>{
+  if(S.sleeping)return say('呼…先讓我睡');
+  if(isBusy())return;
+  if(S.s.food>=95)return say('吃不下了啦');
+  say('開飯囉！',1400);
+  play('eat',()=>{bump({food:25});say('好好吃！')});
+};
+$('#bSleep').onclick=()=>{
+  if(isBusy())return;
+  if(S.sleeping){S.sleeping=false;save();ui();play('wake',()=>say('睡飽了！'));return}
+  if(S.s.energy>90)return say('我還不睏！');
+  S.sleeping=true;save();ui();play('lie');
+};
+$('#bBall').onclick=()=>{if(S.sleeping)return say('呼…呼…');bump({fun:15,energy:-6});say('衝啊！');toast('開心 +15 '+NOTE)};
+$('#bBath').onclick=()=>{if(S.sleeping)return say('呼…先讓我睡');S.s.clean=100;bump({});say('香噴噴！');toast('乾淨 100 '+NOTE)};
+
+// "Add to Home Screen" hint: iPhone/iPad Safari only, not when already opened from the home screen
+const standalone=navigator.standalone||matchMedia('(display-mode: standalone)').matches;
+const ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+let hid=false;try{hid=localStorage.getItem('cooper-a2hs')==='x'}catch(e){}
+if(ios&&!standalone&&!hid)$('#a2hs').hidden=false;
+$('#a2hsX').onclick=()=>{$('#a2hs').hidden=true;try{localStorage.setItem('cooper-a2hs','x')}catch(e){}};
+
+decay();ui();save();
+play(S.sleeping?'sleep':'idle');
+setInterval(()=>{decay();if(S.sleeping&&S.s.energy>=100&&!isBusy()){S.sleeping=false;play('wake',()=>say('睡飽了！'))}ui();save()},15000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){decay();ui();V[cur]&&V[cur].play().catch(()=>{})}});
+setTimeout(()=>say(S.sleeping?'呼…zzz':'汪！你回來了！'),700);
+}
+</script>
+</body>
+</html>
