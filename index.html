@@ -25,6 +25,7 @@ html,body{height:100%;margin:0;background:var(--bg);color:var(--ink);font:16px/1
 .row{display:flex;align-items:flex-end;justify-content:space-between;gap:12px}
 h1{margin:0;font-size:40px;line-height:1.05;font-weight:800}
 #mood{margin:0;font-size:14px;text-align:right;flex:1}
+#snd{flex:none;min-width:44px;min-height:44px;border:0;border-radius:12px;background:rgba(255,248,236,.12);font-size:20px;cursor:pointer}
 #sub{margin:0 0 6px;font-size:13px;opacity:.8}
 #bars{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 16px}
 .bar{display:grid;grid-template-columns:2.6em minmax(0,1fr) 2em;align-items:center;gap:8px;font-size:14px}
@@ -62,8 +63,8 @@ button:active{transform:scale(.96)}
 <body>
 <div id="app">
   <header>
-    <div class="row"><h1>Cooper</h1><p id="mood">汪！</p></div>
-    <p id="sub">測試版 · 摸摸他、餵他、陪他睡</p>
+    <div class="row"><h1>Cooper</h1><p id="mood">汪！</p><button id="snd" type="button"></button></div>
+    <p id="sub">摸摸他、餵他、陪他睡 · 有 Cooper 本人的聲音</p>
     <div id="bars"></div>
   </header>
   <div id="a2hs" hidden><p>在 Safari 按下方的「分享」，選「加入主畫面」，Cooper 就會像 App 一樣住在你的桌面。</p><button id="a2hsX" type="button" aria-label="關閉提示">×</button></div>
@@ -71,7 +72,7 @@ button:active{transform:scale(.96)}
     <div id="vids"></div>
     <div id="fx" aria-label="點 Cooper 摸摸他"></div>
     <div id="say"></div>
-    <span id="tag">畫面為 AI 生成</span>
+    <span id="tag">AI 生成 · 參考 Cooper 本人</span>
     <div id="toast"></div>
   </div></div>
   <nav>
@@ -86,13 +87,25 @@ button:active{transform:scale(.96)}
 const $=s=>document.querySelector(s),KEY='cooper-real-v1',clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),pick=a=>a[Math.floor(Math.random()*a.length)];
 const STATS=[['food','飽足','#ffb347'],['fun','開心','#ff8fa3'],['clean','乾淨','#6fd3f2'],['energy','精力','#ffe066']];
 // Each clip starts and ends on a shared key frame (sit or sleep), so they chain without a jump.
+// Ambient clips (idle/sleep pools) play back to back at random; action clips lock the buttons until done.
 const CLIPS={
-  idle:{src:'idle.mp4',loop:1},
-  eat:{src:'eat.mp4',next:'idle'},
+  idleA:{src:'idleA.mp4',amb:'sitP'},
+  idleB:{src:'idleB.mp4',amb:'sitP'},
+  pet:{src:'pet.mp4',next:'sitP'},
+  eat:{src:'eat.mp4',next:'sitP'},
   lie:{src:'lie.mp4',next:'sleep'},
-  sleep:{src:'sleep.mp4',loop:1},
-  wake:{src:'wake.mp4',next:'idle'}
+  sleep:{src:'sleep.mp4',amb:'sleepP'},
+  stir:{src:'stir.mp4',amb:'sleepP'},
+  belly:{src:'belly.mp4',amb:'sleepP'},
+  wake:{src:'wake.mp4',next:'sitP'}
 };
+const POOL={sitP:['idleA','idleA','idleB'],sleepP:['sleep','sleep','sleep','sleep','stir','belly']};
+const nextAmb=p=>{const a=POOL[p];let k=pick(a);if(k===cur&&Math.random()<.5)k=pick(a);return k};
+
+// ---------- Cooper's real voice ----------
+const SND=['whine1.mp3','whine2.mp3','whine3.mp3','whine4.mp3'].map(f=>{const a=new Audio(f);a.preload='auto';return a});
+let soundOn=true;try{soundOn=localStorage.getItem('cooper-sound')!=='off'}catch(e){}
+function whine(){if(!soundOn)return;const a=pick(SND);try{a.currentTime=0}catch(e){}a.play().catch(()=>{})}
 let S;try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 if(!S||!S.s)S={s:{food:70,fun:66,clean:80,energy:78},t:Date.now()};
 S.sleeping=!!S.sleeping;
@@ -108,23 +121,23 @@ function say(t,ms=2000){const el=$('#say');el.textContent=t;el.classList.add('on
 
 // ---------- video clips ----------
 const V={};let cur=null,onEnd=null;
-for(const k in CLIPS){const v=document.createElement('video');v.src=CLIPS[k].src;v.muted=true;v.defaultMuted=true;v.playsInline=true;v.setAttribute('playsinline','');v.setAttribute('webkit-playsinline','');v.preload='auto';v.loop=!!CLIPS[k].loop;v.addEventListener('ended',()=>clipEnded(k));$('#vids').appendChild(v);V[k]=v}
+for(const k in CLIPS){const v=document.createElement('video');v.src=CLIPS[k].src;v.muted=true;v.defaultMuted=true;v.playsInline=true;v.setAttribute('playsinline','');v.setAttribute('webkit-playsinline','');v.preload='auto';v.addEventListener('ended',()=>clipEnded(k));$('#vids').appendChild(v);V[k]=v}
 function play(k,cb){
   const prevKey=cur,v=V[k],prev=cur&&V[cur];cur=k;onEnd=cb||null;
   try{v.currentTime=0}catch(e){}
   const swap=()=>{v.classList.add('on');if(prev&&prev!==v){prev.classList.remove('on');setTimeout(()=>{if(cur!==prevKey)prev.pause()},300)}};
   const p=v.play();
   if(p&&p.then)p.then(swap).catch(()=>{swap()});else swap();
-  busy(!CLIPS[k].loop);
+  busy(!CLIPS[k].amb);
 }
-function clipEnded(k){if(k!==cur)return;const cb=onEnd;onEnd=null;const n=CLIPS[k].next;if(n)play(n);cb&&cb()}
+function clipEnded(k){if(k!==cur)return;const cb=onEnd;onEnd=null;const c=CLIPS[k],p=c.amb||c.next;play(POOL[p]?nextAmb(p):p);cb&&cb()}
 function busy(b){for(const id of ['bFeed','bBall','bBath','bSleep'])$('#'+id).disabled=b}
-const isBusy=()=>cur&&!CLIPS[cur].loop;
+const isBusy=()=>cur&&!CLIPS[cur].amb;
 
 // ---------- actions ----------
-const NOTE='（實驗版：這個動作的影片還沒生成）';
+const NOTE='（這個動作的影片還在做）';
 const HEART='<svg viewBox="0 0 24 24"><path d="M12 21C4 15 2 11 2 8a5 5 0 0 1 10-1 5 5 0 0 1 10 1c0 3-2 7-10 13z" fill="#ff6b8b"/></svg>';
-let lastPet=0;
+let lastPet=0,pats=0;
 $('#fx').addEventListener('pointerdown',e=>{
   if(V[cur]&&V[cur].paused)V[cur].play().catch(()=>{});
   if(S.sleeping)return say('呼嚕…zzz');
@@ -132,13 +145,15 @@ $('#fx').addEventListener('pointerdown',e=>{
   const r=$('#frame').getBoundingClientRect();
   for(let i=0;i<3;i++){const h=document.createElement('div');h.className='heart';h.innerHTML=HEART;h.style.left=(e.clientX-r.left+(i-1)*22)+'px';h.style.top=(e.clientY-r.top-i*8)+'px';h.style.animationDelay=i*.12+'s';$('#frame').appendChild(h);setTimeout(()=>h.remove(),1700)}
   say(pick(['好舒服','再摸摸','汪♪','最喜歡你了']));
-  if(Date.now()-lastPet>1200){lastPet=Date.now();bump({fun:3})}
+  if(Date.now()-lastPet>1200){lastPet=Date.now();bump({fun:3});if(Math.random()<.35)whine()}
+  // every few pats he leans in for more
+  if(++pats>=3&&CLIPS[cur].amb==='sitP'){pats=0;play('pet');setTimeout(whine,900)}
 });
 $('#bFeed').onclick=()=>{
   if(S.sleeping)return say('呼…先讓我睡');
   if(isBusy())return;
   if(S.s.food>=95)return say('吃不下了啦');
-  say('開飯囉！',1400);
+  say('開飯囉！',1400);if(S.s.food<40)whine();
   play('eat',()=>{bump({food:25});say('好好吃！')});
 };
 $('#bSleep').onclick=()=>{
@@ -158,10 +173,15 @@ if(ios&&!standalone&&!hid)$('#a2hs').hidden=false;
 $('#a2hsX').onclick=()=>{$('#a2hs').hidden=true;try{localStorage.setItem('cooper-a2hs','x')}catch(e){}};
 
 decay();ui();save();
-play(S.sleeping?'sleep':'idle');
-setInterval(()=>{decay();if(S.sleeping&&S.s.energy>=100&&!isBusy()){S.sleeping=false;play('wake',()=>say('睡飽了！'))}ui();save()},15000);
+play(S.sleeping?'sleep':'idleA');
+setInterval(()=>{decay();if(S.sleeping&&S.s.energy>=100&&!isBusy()){S.sleeping=false;play('wake',()=>say('睡飽了！'))}else if(!S.sleeping&&S.s.food<25&&Math.random()<.3){say('肚子餓…');whine()}ui();save()},15000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){decay();ui();V[cur]&&V[cur].play().catch(()=>{})}});
 setTimeout(()=>say(S.sleeping?'呼…zzz':'汪！你回來了！'),700);
+// sound toggle; iPhone only allows sound after the first tap, so greet with a whine then
+const sb=$('#snd');const sui=()=>{sb.textContent=soundOn?'🔊':'🔇';sb.setAttribute('aria-label',soundOn?'關閉聲音':'開啟聲音')};sui();
+sb.onclick=()=>{soundOn=!soundOn;try{localStorage.setItem('cooper-sound',soundOn?'on':'off')}catch(e){}sui();if(soundOn)whine()};
+let greeted=false;document.addEventListener('pointerdown',()=>{if(greeted)return;greeted=true;SND.forEach(a=>a.load());if(!S.sleeping&&!sbClick)setTimeout(whine,150)},{capture:true});
+let sbClick=false;sb.addEventListener('pointerdown',()=>{sbClick=true});
 }
 </script>
 </body>
